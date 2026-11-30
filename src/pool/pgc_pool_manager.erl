@@ -255,11 +255,7 @@ remove_client(ClientPid, #state{used = Used, available = Available, size = Size}
 
 -spec reset_client(pid()) -> ok | error.
 reset_client(ClientPid) ->
-    try pgc_client:reset(ClientPid) of
-        ok -> ok
-    catch
-        exit:_ -> error
-    end.
+    try pgc_client:reset(ClientPid) catch exit:_ -> error end.
 
 
 -spec find_used(fun((V) -> boolean()), #{K => V}) -> {ok, K} | error.
