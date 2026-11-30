@@ -490,7 +490,7 @@ transaction(ClientRef, Fun, Options) ->
             end
     catch
         Class:Error:Stacktrace ->
-            {ok, _} = execute_simple(ClientRef, ~"rollback"),
+            try execute_simple(ClientRef, ~"rollback") catch exit:_ -> ok end,
             erlang:raise(Class, Error, Stacktrace)
     end.
 
@@ -513,14 +513,19 @@ transaction_option(Key, Options, Mapping) ->
 -doc """
 Brings `ClientRef` back to a clean session state -- rolls back any transaction `Action` left
 open, then clears any session-level `set` it left behind. Meant to be called whenever a
-connection is handed back to a pool, between one caller and the next.
+connection is handed back to a pool, between one caller and the next. `error` is a connection
+that refused either, whose state is unknown.
 """.
--spec reset(ClientRef) -> ok when
+-spec reset(ClientRef) -> ok | error when
     ClientRef :: client_ref().
 reset(ClientRef) ->
-    {ok, _} = execute_simple(ClientRef, ~"rollback"),
-    {ok, _} = execute_simple(ClientRef, ~"reset all"),
-    ok.
+    maybe
+        {ok, _} ?= execute_simple(ClientRef, ~"rollback"),
+        {ok, _} ?= execute_simple(ClientRef, ~"reset all"),
+        ok
+    else
+        {error, _} -> error
+    end.
 
 
 % -----------------------------------------------------------------------------

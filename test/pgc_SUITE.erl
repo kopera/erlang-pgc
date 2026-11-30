@@ -28,6 +28,7 @@
     transaction_commit_test/1,
     transaction_rollback_test/1,
     transaction_nested_error_test/1,
+    transaction_reraises_after_the_connection_is_lost_test/1,
     execute_stale_transaction_ref_test/1
 ]).
 
@@ -82,6 +83,7 @@ groups() ->
             transaction_commit_test,
             transaction_rollback_test,
             transaction_nested_error_test,
+            transaction_reraises_after_the_connection_is_lost_test,
             execute_stale_transaction_ref_test
         ]}
     ].
@@ -147,6 +149,14 @@ transaction_nested_error_test(Config) ->
     ?assertError({pgc, in_transaction}, pgc:transaction(Pool, fun (_Tx) ->
         {commit, pgc:transaction(Pool, fun (_) -> {commit, unreachable} end)}
     end)).
+
+transaction_reraises_after_the_connection_is_lost_test(Config) ->
+    {ok, Pool} = pgc:start_link(client_options(Config, #{}), #{max_size => 1}),
+    ?assertError(original, pgc:transaction(Pool, fun (Tx) ->
+        _ = pgc:execute(Tx, "select pg_terminate_backend(pg_backend_pid())"),
+        error(original)
+    end)),
+    ?assertMatch({ok, #{}, [#{<<"n">> := 1}]}, pgc:execute(Pool, "select 1 as n")).
 
 execute_stale_transaction_ref_test(Config) ->
     {ok, Pool} = pgc:start_link(client_options(Config, #{}), #{max_size => 1}),
