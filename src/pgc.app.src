@@ -1,6 +1,6 @@
 {application, pgc, [
     {description, "PostgreSQL client library"},
-    {vsn, "0.2.1"},
+    {vsn, git},
     {registered, []},
     {applications, [
         kernel,
