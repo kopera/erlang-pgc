@@ -490,7 +490,7 @@ transaction(ClientRef, Fun, Options) ->
             end
     catch
         Class:Error:Stacktrace ->
-            {ok, _} = execute_simple(ClientRef, ~"rollback"),
+            try execute_simple(ClientRef, ~"rollback") catch exit:_ -> ok end,
             erlang:raise(Class, Error, Stacktrace)
     end.
 
