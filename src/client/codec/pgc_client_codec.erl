@@ -86,14 +86,14 @@ option(Namespace, Key, Default, #codec{options = Options}) ->
 % ------------------------------------------------------------------------------
 
 -spec find_encoder(pgc_client_types:descriptor(), #codec{}) -> {ok, fun((term()) -> iodata())} | error.
-find_encoder(#descriptor{kind = domain, parent = ParentTypeId}, Codec) when ParentTypeId =/= undefined ->
+find_encoder(#descriptor{kind = domain, parent = ParentTypeId}, Codec) when is_integer(ParentTypeId) ->
     {ok, ParentDescriptor} = pgc_client_types:lookup(ParentTypeId, Codec#codec.types),
     find_encoder(ParentDescriptor, Codec);
 find_encoder(#descriptor{send = Send} = Descriptor, Codec) ->
     resolve(Send, Descriptor, Codec).
 
 -spec find_decoder(pgc_client_types:descriptor(), #codec{}) -> {ok, fun((term()) -> iodata())} | error.
-find_decoder(#descriptor{kind = domain, parent = ParentTypeId}, Codec) when ParentTypeId =/= undefined ->
+find_decoder(#descriptor{kind = domain, parent = ParentTypeId}, Codec) when is_integer(ParentTypeId) ->
     {ok, ParentDescriptor} = pgc_client_types:lookup(ParentTypeId, Codec#codec.types),
     find_decoder(ParentDescriptor, Codec);
 find_decoder(#descriptor{recv = Recv} = Descriptor, Codec) ->

@@ -24,6 +24,7 @@ jobs:
           --health-retries 20
 
     env:
+      ELP_VERSION: "2026-11-19"
       EX_DOC_VERSION: "0.40.4"
 
     steps:
@@ -40,6 +41,17 @@ jobs:
 
       - name: Run xref
         run: rebar3 xref
+
+      - name: Install elp
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --silent --show-error \
+            --remote-name "https://github.com/WhatsApp/erlang-language-platform/releases/download/$ELP_VERSION/elp-linux-x86_64-unknown-linux-gnu-otp-29.1.tar.gz"
+          echo "080e60a67bd699efc09144e5114fd91b2a252bb57c501daf1da4749683ccf25f  elp-linux-x86_64-unknown-linux-gnu-otp-29.1.tar.gz" | sha256sum --check
+          sudo tar --extract --gzip --file elp-linux-x86_64-unknown-linux-gnu-otp-29.1.tar.gz --directory /usr/local/bin
+
+      - name: Run eqwalizer
+        run: elp eqwalize-all --bail-on-error --format github
 
       - name: Run unit tests
         run: rebar3 eunit

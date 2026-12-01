@@ -11,10 +11,10 @@
 
 
 -spec encode(Values, Descriptor, Codec) -> iodata() when
-    Values :: list(),
+    Values :: #{binary() => term()},
     Descriptor :: pgc_client_types:descriptor(),
     Codec :: #codec{}.
-encode(Record, #descriptor{fields = FieldsDescription}, Codec) when FieldsDescription =/= undefined ->
+encode(Record, #descriptor{fields = FieldsDescription}, Codec) when is_list(FieldsDescription) ->
     Fields = [{TypeId, maps:get(Name, Record, null)} || {Name, TypeId} <- FieldsDescription],
     FieldsCount = length(Fields),
     EncodeField = fun(TypeId, Value) -> pgc_client_codec:encode(TypeId, Value, Codec) end,

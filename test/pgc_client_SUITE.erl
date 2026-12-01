@@ -163,7 +163,8 @@ execute_timeout_cancels_query_test(Config) ->
     % unwinds through request/7's own `after` clause -- a late send to a dead alias is silently
     % dropped, not queued, so nothing lands here even though this ?assertExit (unlike a plain
     % uncaught exit) keeps this same mailbox around for whatever comes next.
-    ?assertNot(lists:any(fun ({done, _, _}) -> true; (_) -> false end, element(2, process_info(self(), messages)))),
+    {messages, Messages} = process_info(self(), messages),
+    ?assertNot(lists:any(fun ({done, _, _}) -> true; (_) -> false end, Messages)),
 
     % If cancellation actually reached Postgres, the connection is free again almost
     % immediately -- without it, this would block for the remaining ~9.8s of the sleep.
@@ -228,7 +229,8 @@ execute_halt_cancels_query_test(Config) ->
     % returns, but Ref is a `demonitor` alias (see request/7) that auto-deactivates the instant
     % this returns and request/7's `after` clause runs -- a late send to a dead alias is silently
     % dropped, not queued, so nothing is ever left here to leak into a long-lived caller's mailbox.
-    ?assertNot(lists:any(fun ({done, _, _}) -> true; (_) -> false end, element(2, process_info(self(), messages)))),
+    {messages, Messages} = process_info(self(), messages),
+    ?assertNot(lists:any(fun ({done, _, _}) -> true; (_) -> false end, Messages)),
 
     ok = pgc_client:stop(Connection).
 

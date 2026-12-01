@@ -484,7 +484,7 @@ decode_row_values(ExpectedCount, <<Size:32/signed-integer, Value:Size/binary, Re
     [Value | decode_row_values(ExpectedCount - 1, Rest)].
 
 
--spec decode_notice_fields(binary()) -> #{atom() => dynamic()}.
+-spec decode_notice_fields(binary()) -> map().
 decode_notice_fields(Data) ->
     decode_notice_fields(Data, #{}).
 

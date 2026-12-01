@@ -56,15 +56,17 @@ handle_event({timeout, cancel}, Ref, _State, _ConnectionData) ->
         {next_event, internal, #cancel{ref = Ref}}
     ]};
 
-handle_event(internal, #send{}, _State, #data{transport = undefined}) ->
-    keep_state_and_data;
-
-handle_event(internal, #send{messages = Messages}, _State, #data{transport = Transport} = ConnectionData) when Transport =/= undefined ->
-    case pgc_transport:send(Transport, pgc_protocol_messages:encode(Messages)) of
-        ok ->
+handle_event(internal, #send{messages = Messages}, _State, #data{transport = Transport} = ConnectionData) ->
+    case Transport of
+        undefined ->
             keep_state_and_data;
-        {error, Error} ->
-            pgc_connection_statem_termination:enter(immediate, {transport_error, Error}, ConnectionData)
+        _ ->
+            case pgc_transport:send(Transport, pgc_protocol_messages:encode(Messages)) of
+                ok ->
+                    keep_state_and_data;
+                {error, Error} ->
+                    pgc_connection_statem_termination:enter(immediate, {transport_error, Error}, ConnectionData)
+            end
     end;
 
 handle_event(internal, #callback{name = CallbackName, args = CallbackArgs0}, State, ConnectionData)->
@@ -132,28 +134,29 @@ handle_event(cast, Request, _State, _Data) ->
 handle_event(info, {'DOWN', _Monitor, process, Pid, _Reason}, _State, #data{cancel_senders = CancelSenders} = ConnectionData) when is_map_key(Pid, CancelSenders) ->
     {keep_state, ConnectionData#data{cancel_senders = maps:remove(Pid, CancelSenders)}};
 
-handle_event(info, Info, _State, #data{transport = undefined} = _ConnectionData)->
-    {keep_state_and_data, [
-        {next_event, internal, #callback{name = handle_info, args = [Info]}}
-    ]};
-
-handle_event(info, Info, _State, #data{transport = Transport} = ConnectionData) when Transport =/= undefined ->
-    #data{transport_buffer = Buffer} = ConnectionData,
-    case pgc_transport:handle_message(Transport, Info) of
-        {data, TransportData} ->
-            {Messages, Rest} = pgc_protocol_messages:decode(<<Buffer/binary, TransportData/binary>>),
-            ok = pgc_transport:set_active(Transport, once),
-            {keep_state, ConnectionData#data{transport_buffer = Rest}, [
-                {next_event, internal, Message} || Message <- Messages
-            ]};
-        {error, TransportError} ->
-            pgc_connection_statem_termination:enter(immediate, {transport_error, TransportError}, ConnectionData#data{
-                transport = undefined
-            });
-        unknown ->
+handle_event(info, Info, _State, #data{transport = Transport, transport_buffer = Buffer} = ConnectionData) ->
+    case Transport of
+        undefined ->
             {keep_state_and_data, [
                 {next_event, internal, #callback{name = handle_info, args = [Info]}}
-            ]}
+            ]};
+        _ ->
+            case pgc_transport:handle_message(Transport, Info) of
+                {data, TransportData} ->
+                    {Messages, Rest} = pgc_protocol_messages:decode(<<Buffer/binary, TransportData/binary>>),
+                    ok = pgc_transport:set_active(Transport, once),
+                    {keep_state, ConnectionData#data{transport_buffer = Rest}, [
+                        {next_event, internal, Message} || Message <- Messages
+                    ]};
+                {error, TransportError} ->
+                    pgc_connection_statem_termination:enter(immediate, {transport_error, TransportError}, ConnectionData#data{
+                        transport = undefined
+                    });
+                unknown ->
+                    {keep_state_and_data, [
+                        {next_event, internal, #callback{name = handle_info, args = [Info]}}
+                    ]}
+            end
     end.
 
 

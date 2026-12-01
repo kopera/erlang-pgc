@@ -104,31 +104,38 @@ format_status(Status) ->
 % -------------------------------------------------------------------------------
 
 -doc false.
-handle_event(enter, _OldState, #s_stopping{}, #data{transport = undefined}) ->
+handle_event(enter, _OldState, #s_stopping{mode = immediate}, _ConnectionData) ->
     {stop, normal};
 
-handle_event(enter, _OldState, #s_stopping{mode = immediate}, #data{transport = Transport}) when Transport =/= undefined ->
-    {stop, normal};
-
-handle_event(enter, _OldState, #s_stopping{}, #data{transport = Transport} = ConnectionData) when Transport =/= undefined ->
-    case pgc_transport:send(Transport, pgc_protocol_messages:encode([#pgc_protocol_message:terminate{}])) of
-        ok ->
-            {keep_state_and_data, [
-                {state_timeout, ConnectionData#data.ping_interval, stop}
-            ]};
+handle_event(enter, _OldState, #s_stopping{}, #data{transport = Transport} = ConnectionData) ->
+    case Transport of
+        undefined ->
+            {stop, normal};
         _ ->
-            {stop, normal}
+            case pgc_transport:send(Transport, pgc_protocol_messages:encode([#pgc_protocol_message:terminate{}])) of
+                ok ->
+                    {keep_state_and_data, [
+                        {state_timeout, ConnectionData#data.ping_interval, stop}
+                    ]};
+                _ ->
+                    {stop, normal}
+            end
     end;
 
 handle_event(state_timeout, stop, #s_stopping{}, _ConnectionData) ->
     {stop, normal};
 
-handle_event(info, Info, _State, #data{transport = Transport}) when Transport =/= undefined ->
-    case pgc_transport:handle_message(Transport, Info) of
-        {error, _TransportError} ->
-            {stop, normal};
+handle_event(info, Info, _State, #data{transport = Transport}) ->
+    case Transport of
+        undefined ->
+            keep_state_and_data;
         _ ->
-            keep_state_and_data
+            case pgc_transport:handle_message(Transport, Info) of
+                {error, _TransportError} ->
+                    {stop, normal};
+                _ ->
+                    keep_state_and_data
+            end
     end;
 
 handle_event(_, _, _State, _ConnectionData) ->

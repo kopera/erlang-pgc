@@ -148,7 +148,7 @@
 % ready
 % ------------------------------------------------------------------------------
 
--spec ready(Status, ConnectionData) -> gen_statem:event_handler_result(#s_ready{}, ConnectionData) when
+-spec ready(Status, ConnectionData) -> gen_statem:event_handler_result(#s_ready{} | #s_cancelling{}, ConnectionData) when
     Status :: idle | transaction | error,
     ConnectionData :: #data{}.
 ready(Status, #data{cancel_senders = CancelSenders} = ConnectionData) when map_size(CancelSenders) > 0 ->
@@ -167,7 +167,7 @@ ready(Status, ConnectionData) ->
 % ------------------------------------------------------------------------------
 
 -doc false.
--spec init(Args) -> gen_statem:init_result() when
+-spec init(Args) -> gen_statem:init_result(#s_disconnected{}, #data{}) when
     Args :: #args{}.
 init(#args{
     % owner = Owner,

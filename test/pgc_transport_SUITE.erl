@@ -136,23 +136,23 @@ verify_full_accepts_wildcard_test(_Config) ->
 sslmode_options(SSLMode, CACerts) ->
     {ok, #{tls := TLS, tls_options := TLSOptions}} =
         pgc_client_options:from_uri("postgresql://user@localhost/db?sslmode=" ++ SSLMode),
-    #{tls => TLS, tls_options => lists:keystore(cacerts, 1, TLSOptions, {cacerts, CACerts})}.
+    #{tls => TLS, tls_options => [{cacerts, CACerts} | proplists:delete(cacerts, TLSOptions)]}.
 
 start_server(DNSName, Connections) ->
     #{server_config := ServerConfig, client_config := ClientConfig} = public_key:pkix_test_data(#{
         server_chain => #{
-            root => [{key, {namedCurve, secp256r1}}, {digest, sha256}],
+            root => [{key, {namedCurve, ?'secp256r1'}}, {digest, sha256}],
             intermediates => [],
-            peer => [{key, {namedCurve, secp256r1}}, {digest, sha256}, {extensions, [#'Extension'{
+            peer => [{key, {namedCurve, ?'secp256r1'}}, {digest, sha256}, {extensions, [#'Extension'{
                 extnID = ?'id-ce-subjectAltName',
                 extnValue = [{dNSName, DNSName}],
                 critical = false
             }]}]
         },
         client_chain => #{
-            root => [{key, {namedCurve, secp256r1}}, {digest, sha256}],
+            root => [{key, {namedCurve, ?'secp256r1'}}, {digest, sha256}],
             intermediates => [],
-            peer => [{key, {namedCurve, secp256r1}}, {digest, sha256}]
+            peer => [{key, {namedCurve, ?'secp256r1'}}, {digest, sha256}]
         }
     }),
     Parent = self(),

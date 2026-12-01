@@ -29,7 +29,7 @@
     Codec :: #codec{}.
 encode(empty, _Descriptor, _Codec) ->
     <<?empty:8>>;
-encode(#{lower := Lower, upper := Upper}, #descriptor{parent = ElementTypeId}, Codec) ->
+encode(#{lower := Lower, upper := Upper}, #descriptor{parent = ElementTypeId}, Codec) when is_integer(ElementTypeId) ->
     EncodeElement = fun(Value) -> pgc_client_codec:encode(ElementTypeId, Value, Codec) end,
     {LowerFlags, LowerData} = encode_bound(Lower, ?lb_inclusive, ?lb_infinite, EncodeElement),
     {UpperFlags, UpperData} = encode_bound(Upper, ?ub_inclusive, ?ub_infinite, EncodeElement),
@@ -55,7 +55,7 @@ encode_bound_value(Value, EncodeElement) ->
     Codec :: #codec{}.
 decode(<<Flags:8>>, _Descriptor, _Codec) when Flags band ?empty =/= 0 ->
     empty;
-decode(<<Flags:8, Rest/binary>>, #descriptor{parent = ElementTypeId}, Codec) ->
+decode(<<Flags:8, Rest/binary>>, #descriptor{parent = ElementTypeId}, Codec) when is_integer(ElementTypeId) ->
     DecodeElement = fun(Data) -> pgc_client_codec:decode(ElementTypeId, Data, Codec) end,
     {Lower, Rest1} = decode_bound(Flags, ?lb_infinite, ?lb_inclusive, Rest, DecodeElement),
     {Upper, <<>>} = decode_bound(Flags, ?ub_infinite, ?ub_inclusive, Rest1, DecodeElement),

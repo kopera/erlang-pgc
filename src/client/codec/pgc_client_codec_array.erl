@@ -27,7 +27,7 @@ encode({array, Dims, Array}, #descriptor{element = ElementTypeId}, Codec)
     Data :: binary(),
     Descriptor :: pgc_client_types:descriptor(),
     Codec :: #codec{}.
-decode(Data, #descriptor{element = ElementTypeId}, Codec) ->
+decode(Data, #descriptor{element = ElementTypeId}, Codec) when is_integer(ElementTypeId) ->
     DecodeValue = fun(Datum) -> pgc_client_codec:decode(ElementTypeId, Datum, Codec) end,
     decode(Data, DecodeValue).
 
