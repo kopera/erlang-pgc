@@ -319,6 +319,7 @@ mediates the wire and owns the (write side of the) type cache; the caller builds
 -type request_error() :: #{
     severity := panic | fatal | error,
     code := binary(),
+    name => atom(),
     message := unicode:unicode_binary(),
     detail => unicode:unicode_binary(),
     hint => unicode:unicode_binary(),
