@@ -169,14 +169,23 @@ execute(ClientRef, Statement, Parameters) ->
 
 
 -doc """
-Runs a parameterized statement through parse/bind/execute, collecting every row into a
-list shaped per `Options`' `row` (`map` by default).
+Runs a parameterized statement through parse/bind/execute, collecting every row
+into a list shaped per `Options`' `row` (`map` by default).
 
-`Options`' `timeout`, if given, on expiry, the query is cancelled on the server and
-exits with `exit({timeout, _})`.
+`Options`' `cache` key names the prepared statement: at most 63 bytes once
+converted to UTF-8, as Postgres keeps no more of a name; a longer name raises
+a `{pgc, {statement_name_too_long, Name}}` error.
 
-`Options`' `cache` key names the prepared statement: at most 63 bytes once converted to UTF-8,
-as Postgres keeps no more of a name; a longer one raises `{pgc, {statement_name_too_long, Name}}`.
+This call may also exit the calling process with an exit term on the form
+`{Reason, Location}` where `Location = {pgc_client, execute, [ClientRef]}`
+and `Reason` can be one of:
+
+- **`timeout`** - The query was aborted after waiting `Timeout` milliseconds
+  for the query to complete. In this case, the query will be tentatively aborted
+  on the server by sending an asynchronous cancellation request before raising.
+
+- **`Reason`** - The connection is lost during the query, `Reason` is the
+  connection's own exit reason.
 """.
 -spec execute(ClientRef, Statement, Parameters, Options) -> {ok, Metadata, Rows} | {error, Error} when
     ClientRef :: client_ref(),
@@ -399,7 +408,7 @@ request_statem(ClientRef, RequestId, Parameters, CodecOrCodecOptions, Deadline, 
         {done, RequestId, {error, Fields}} ->
             {error, Fields};
         {'DOWN', RequestId, process, _, Reason} ->
-            exit(Reason)
+            exit({Reason, {?MODULE, execute, [ClientRef]}})
     after pgc_deadline:to_timeout(Deadline) ->
         ok = pgc_connection:cast(ClientRef, {cancel, RequestId}),
         exit({timeout, {?MODULE, execute, [ClientRef]}})
