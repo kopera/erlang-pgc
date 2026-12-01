@@ -386,6 +386,7 @@ request_statem(ClientRef, RequestId, Parameters, CodecOrCodecOptions, Deadline, 
             EncodedParameters = try encode_parameters(Parameters, ParametersDescription, Codec)
             catch
                 Class:Reason:Stacktrace ->
+                    ok = exit_if_connection_lost(ClientRef, RequestId),
                     % The connection waits on these parameters; free it before failing.
                     ok = pgc_connection:cast(ClientRef, {cancel, RequestId}),
                     erlang:raise(Class, Reason, Stacktrace)
@@ -394,7 +395,12 @@ request_statem(ClientRef, RequestId, Parameters, CodecOrCodecOptions, Deadline, 
             request_statem(ClientRef, RequestId, Parameters, Codec, Deadline, Fun, Acc);
         {row, RequestId, Types, RowDescription, RowData} ->
             Codec = ensure_codec(Types, CodecOrCodecOptions),
-            Row = decode_row(RowDescription, RowData, Codec),
+            Row = try decode_row(RowDescription, RowData, Codec)
+            catch
+                Class:Reason:Stacktrace ->
+                    ok = exit_if_connection_lost(ClientRef, RequestId),
+                    erlang:raise(Class, Reason, Stacktrace)
+            end,
             case Fun(RowDescription, Row, Acc) of
                 {continue, Acc1} ->
                     request_statem(ClientRef, RequestId, Parameters, CodecOrCodecOptions, Deadline, Fun, Acc1);
@@ -413,6 +419,20 @@ request_statem(ClientRef, RequestId, Parameters, CodecOrCodecOptions, Deadline, 
     after pgc_deadline:to_timeout(Deadline) ->
         ok = pgc_connection:cast(ClientRef, {cancel, RequestId}),
         exit({timeout, {?MODULE, execute, [ClientRef]}})
+    end.
+
+
+%% The connection owns the types table, so a connection that died mid-decoding fails it with badarg.
+-spec exit_if_connection_lost(client_ref(), reference()) -> ok.
+exit_if_connection_lost(ClientRef, RequestId) when is_pid(ClientRef) ->
+    case is_process_alive(ClientRef) of
+        true ->
+            ok;
+        false ->
+            receive
+                {'DOWN', RequestId, process, _, Reason} ->
+                    exit({Reason, {?MODULE, execute, [ClientRef]}})
+            end
     end.
 
 

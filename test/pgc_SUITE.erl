@@ -157,7 +157,7 @@ transaction_nested_error_test(Config) ->
 transaction_reraises_after_the_connection_is_lost_test(Config) ->
     {ok, Pool} = pgc:start_link(client_options(Config, #{}), #{max_size => 1}),
     ?assertError(original, pgc:transaction(Pool, fun (Tx) ->
-        _ = pgc:execute(Tx, "select pg_terminate_backend(pg_backend_pid())"),
+        try pgc:execute(Tx, "select pg_terminate_backend(pg_backend_pid())") catch exit:_ -> ok end,
         error(original)
     end)),
     ?assertMatch({ok, #{}, [#{<<"n">> := 1}]}, pgc:execute(Pool, "select 1 as n")).
