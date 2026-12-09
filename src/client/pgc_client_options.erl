@@ -81,7 +81,9 @@ from_uri(Uri) ->
                     with_address(UriMap, Query, #{})
             end;
         #{scheme := Scheme} ->
-            {error, {invalid_scheme, Scheme}}
+            {error, {invalid_scheme, Scheme}};
+        #{} ->
+            {error, {invalid_scheme, ~""}}
     end.
 
 
@@ -389,6 +391,12 @@ missing_user_test() ->
 
 invalid_scheme_test() ->
     ?assertEqual({error, {invalid_scheme, ~"mysql"}}, pgc_client_options:from_uri(~"mysql://user@localhost/mydb")).
+
+missing_scheme_test() ->
+    ?assertEqual({error, {invalid_scheme, ~""}}, pgc_client_options:from_uri(~"//user@localhost/mydb")).
+
+empty_uri_test() ->
+    ?assertEqual({error, {invalid_scheme, ~""}}, pgc_client_options:from_uri(~"")).
 
 invalid_sslmode_test() ->
     ?assertEqual({error, {invalid_parameter, ~"sslmode" , ~"verify-nope"}},
