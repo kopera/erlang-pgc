@@ -15,7 +15,6 @@
     format_status/1
 ]).
 -export_record([
-    args,
     data
 ]).
 -export_record([
@@ -32,24 +31,24 @@
 % Types
 % -----------------------------------------------------------------------------
 
--record #args{
-    % owner :: pid(),
+-type args() :: #{
+    % owner := pid(),
 
-    address :: pgc_client_options:address(),
+    address := pgc_client_options:address(),
 
-    connect_options :: pgc_transport:connect_options(),
-    connect_timeout :: timeout(),
-    ping_interval :: timeout(),
+    connect_options := pgc_transport:connect_options(),
+    connect_timeout := timeout(),
+    ping_interval := timeout(),
 
-    user :: unicode:chardata(),
-    password :: fun(() -> unicode:chardata()),
-    database :: unicode:chardata(),
-    parameters :: #{
+    user := unicode:chardata(),
+    password := fun(() -> unicode:chardata()),
+    database := unicode:chardata(),
+    parameters := #{
         atom() => unicode:chardata()
     },
 
-    handler_module :: module(),
-    handler_args :: term()
+    handler_module := module(),
+    handler_args := term()
 }.
 
 
@@ -168,22 +167,22 @@ ready(Status, ConnectionData) ->
 
 -doc false.
 -spec init(Args) -> gen_statem:init_result(#s_disconnected{}, #data{}) when
-    Args :: #args{}.
-init(#args{
-    % owner = Owner,
+    Args :: args().
+init(#{
+    % owner := Owner,
 
-    address = Address,
-    connect_options = ConnectOptions,
-    connect_timeout = ConnectTimeout,
-    ping_interval = PingInterval,
+    address := Address,
+    connect_options := ConnectOptions,
+    connect_timeout := ConnectTimeout,
+    ping_interval := PingInterval,
 
-    user = User,
-    password = Password,
-    database = Database,
-    parameters = Parameters,
+    user := User,
+    password := Password,
+    database := Database,
+    parameters := Parameters,
 
-    handler_module = HandlerModule,
-    handler_args = HandlerArgs
+    handler_module := HandlerModule,
+    handler_args := HandlerArgs
 }) ->
     {ok, HandlerState} = HandlerModule:init(HandlerArgs),
     % OwnerMonitor = erlang:monitor(process, Owner, [

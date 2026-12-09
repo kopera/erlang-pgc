@@ -82,6 +82,8 @@ continue(User, Password, ConnectionData) ->
     },
     ConnectionData :: #data{}.
 init({User, Password, Database, Parameters, ConnectionData}) ->
+    %% Native records need their defining module loaded.
+    {module, pgc_protocol_message} = code:ensure_loaded(pgc_protocol_message),
     {ok, #s_startup{
         user = User,
         password = Password

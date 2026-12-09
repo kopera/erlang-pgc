@@ -229,24 +229,24 @@ check_response(Message, RequestId) ->
 start_params(HandlerModule, HandlerArgs, Options) ->
     PingInterval = maps:get(ping_interval, Options, ?DEFAULT_PING_INTERVAL),
     %% Args
-    StartArgs = #pgc_connection_statem:args{
-        address = maps:get(address, Options),
+    StartArgs = #{
+        address => maps:get(address, Options),
 
-        connect_options = maps:with([tls, tls_options], Options),
-        connect_timeout = maps:get(connect_timeout, Options, ?DEFAULT_CONNECT_TIMEOUT),
-        ping_interval = PingInterval,
+        connect_options => maps:with([tls, tls_options], Options),
+        connect_timeout => maps:get(connect_timeout, Options, ?DEFAULT_CONNECT_TIMEOUT),
+        ping_interval => PingInterval,
 
-        user = maps:get(user, Options),
-        password = case Options of
+        user => maps:get(user, Options),
+        password => case Options of
             #{password := Password} when is_function(Password, 0) -> Password;
             #{password := Password} -> fun () -> Password end;
             #{} -> fun () -> <<>> end
         end,
-        database = maps:get(database, Options),
-        parameters = maps:get(parameters, Options, #{}),
+        database => maps:get(database, Options),
+        parameters => maps:get(parameters, Options, #{}),
 
-        handler_module = HandlerModule,
-        handler_args = HandlerArgs
+        handler_module => HandlerModule,
+        handler_args => HandlerArgs
     },
     %% Options
     %%
