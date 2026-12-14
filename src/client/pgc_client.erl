@@ -184,8 +184,9 @@ and `Reason` can be one of:
   for the query to complete. In this case, the query will be tentatively aborted
   on the server by sending an asynchronous cancellation request before raising.
 
-- **`Reason`** - The connection is lost during the query, `Reason` is the
-  connection's own exit reason.
+- **`Reason`** - The connection is lost during the query. `Reason` is a
+  `t:pgc_connection_statem_termination:reason/0` when the connection stopped
+  itself, as on a refused login, and the connection's exit reason otherwise.
 """.
 -spec execute(ClientRef, Statement, Parameters, Options) -> {ok, Metadata, Rows} | {error, Error} when
     ClientRef :: client_ref(),
@@ -414,6 +415,8 @@ request_statem(ClientRef, RequestId, Parameters, CodecOrCodecOptions, Deadline, 
             {ok, #{}, Acc};
         {done, RequestId, {error, Fields}} ->
             {error, Fields};
+        {'DOWN', RequestId, process, _, {shutdown, Reason}} ->
+            exit({Reason, {?MODULE, execute, [ClientRef]}});
         {'DOWN', RequestId, process, _, Reason} ->
             exit({Reason, {?MODULE, execute, [ClientRef]}})
     after pgc_deadline:to_timeout(Deadline) ->
@@ -430,6 +433,8 @@ exit_if_connection_lost(ClientRef, RequestId) when is_pid(ClientRef) ->
             ok;
         false ->
             receive
+                {'DOWN', RequestId, process, _, {shutdown, Reason}} ->
+                    exit({Reason, {?MODULE, execute, [ClientRef]}});
                 {'DOWN', RequestId, process, _, Reason} ->
                     exit({Reason, {?MODULE, execute, [ClientRef]}})
             end

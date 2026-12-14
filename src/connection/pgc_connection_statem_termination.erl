@@ -104,13 +104,13 @@ format_status(Status) ->
 % -------------------------------------------------------------------------------
 
 -doc false.
-handle_event(enter, _OldState, #s_stopping{mode = immediate}, _ConnectionData) ->
-    {stop, normal};
+handle_event(enter, _OldState, #s_stopping{mode = immediate} = State, _ConnectionData) ->
+    stop(State);
 
-handle_event(enter, _OldState, #s_stopping{}, #data{transport = Transport} = ConnectionData) ->
+handle_event(enter, _OldState, #s_stopping{} = State, #data{transport = Transport} = ConnectionData) ->
     case Transport of
         undefined ->
-            {stop, normal};
+            stop(State);
         _ ->
             case pgc_transport:send(Transport, pgc_protocol_messages:encode([#pgc_protocol_message:terminate{}])) of
                 ok ->
@@ -118,21 +118,21 @@ handle_event(enter, _OldState, #s_stopping{}, #data{transport = Transport} = Con
                         {state_timeout, ConnectionData#data.ping_interval, stop}
                     ]};
                 _ ->
-                    {stop, normal}
+                    stop(State)
             end
     end;
 
-handle_event(state_timeout, stop, #s_stopping{}, _ConnectionData) ->
-    {stop, normal};
+handle_event(state_timeout, stop, #s_stopping{} = State, _ConnectionData) ->
+    stop(State);
 
-handle_event(info, Info, _State, #data{transport = Transport}) ->
+handle_event(info, Info, State, #data{transport = Transport}) ->
     case Transport of
         undefined ->
             keep_state_and_data;
         _ ->
             case pgc_transport:handle_message(Transport, Info) of
                 {error, _TransportError} ->
-                    {stop, normal};
+                    stop(State);
                 _ ->
                     keep_state_and_data
             end
@@ -140,3 +140,10 @@ handle_event(info, Info, _State, #data{transport = Transport}) ->
 
 handle_event(_, _, _State, _ConnectionData) ->
     keep_state_and_data.
+
+
+-spec stop(#s_stopping{}) -> {stop, normal | {shutdown, reason()}}.
+stop(#s_stopping{reason = normal}) ->
+    {stop, normal};
+stop(#s_stopping{reason = Reason}) ->
+    {stop, {shutdown, Reason}}.

@@ -30,6 +30,7 @@
     transaction_nested_error_test/1,
     transaction_reraises_after_the_connection_is_lost_test/1,
     execute_exits_with_the_call_when_the_connection_is_lost_test/1,
+    execute_exits_with_the_reason_the_connection_stopped_test/1,
     execute_error_carries_the_condition_name_test/1,
     execute_stale_transaction_ref_test/1
 ]).
@@ -87,6 +88,7 @@ groups() ->
             transaction_nested_error_test,
             transaction_reraises_after_the_connection_is_lost_test,
             execute_exits_with_the_call_when_the_connection_is_lost_test,
+            execute_exits_with_the_reason_the_connection_stopped_test,
             execute_error_carries_the_condition_name_test,
             execute_stale_transaction_ref_test
         ]}
@@ -168,6 +170,13 @@ execute_exits_with_the_call_when_the_connection_is_lost_test(Config) ->
         _ = pgc:execute(Tx, "select pg_terminate_backend(pg_backend_pid())"),
         {commit, pgc:execute(Tx, "select 1")}
     end)).
+
+execute_exits_with_the_reason_the_connection_stopped_test(Config) ->
+    {ok, Pool} = pgc:start_link(client_options(Config, #{password => "definitely-the-wrong-password"}), #{max_size => 1}),
+    ?assertExit(
+        {{auth_failure, #{code := <<"28P01">>}}, {pgc_client, execute, _}},
+        pgc:execute(Pool, "select 1")
+    ).
 
 execute_error_carries_the_condition_name_test(Config) ->
     {ok, Pool} = pgc:start_link(client_options(Config, #{}), #{max_size => 1}),

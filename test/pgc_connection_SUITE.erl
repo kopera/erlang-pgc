@@ -148,7 +148,8 @@ connects_and_reaches_ready_test(Config) ->
     end.
 
 wrong_password_stops_with_error_test(Config) ->
-    {ok, _Connection} = pgc_connection:start_link(?MODULE, self(), connection_options(Config, #{
+    process_flag(trap_exit, true),
+    {ok, Connection} = pgc_connection:start_link(?MODULE, self(), connection_options(Config, #{
         password => "definitely-the-wrong-password"
     })),
     receive
@@ -160,6 +161,12 @@ wrong_password_stops_with_error_test(Config) ->
             ?assertMatch({auth_failure, #{code := <<"28P01">>}}, Reason)
     after 5000 ->
         ct:fail(no_disconnected_event)
+    end,
+    receive
+        {'EXIT', Connection, ExitReason} ->
+            ?assertMatch({shutdown, {auth_failure, #{code := <<"28P01">>}}}, ExitReason)
+    after 5000 ->
+        ct:fail(no_exit)
     end.
 
 ping_keepalive_test(Config) ->
@@ -185,6 +192,7 @@ ping_keepalive_test(Config) ->
     end.
 
 idle_transaction_timeout_stops_with_error_test(Config) ->
+    process_flag(trap_exit, true),
     {ok, Connection} = pgc_connection:start_link(?MODULE, self(), connection_options(Config, #{})),
     receive
         {handler, ready, _Info} -> ok
