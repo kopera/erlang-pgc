@@ -57,7 +57,8 @@ end, #{}).
     execute_fold_options/0,
     transaction_options/0,
     result_metadata/0,
-    request_error/0
+    request_error/0,
+    connection_error/0
 ]).
 
 -behaviour(pgc_connection).
@@ -185,8 +186,8 @@ and `Reason` can be one of:
   on the server by sending an asynchronous cancellation request before raising.
 
 - **`Reason`** - The connection is lost during the query. `Reason` is a
-  `t:pgc_connection_statem_termination:reason/0` when the connection stopped
-  itself, as on a refused login, and the connection's exit reason otherwise.
+  `t:connection_error/0` when the connection stopped itself, as on a refused
+  login, and the connection's exit reason otherwise.
 """.
 -spec execute(ClientRef, Statement, Parameters, Options) -> {ok, Metadata, Rows} | {error, Error} when
     ClientRef :: client_ref(),
@@ -337,6 +338,12 @@ mediates the wire and owns the (write side of the) type cache; the caller builds
     line => non_neg_integer(),
     routine => unicode:unicode_binary()
 }.
+-type connection_error() ::
+    {auth_failure, request_error() | {scram, atom()}}
+    | {error_response, request_error()}
+    | {unsupported_auth_type, atom() | byte() | {sasl, [binary()]}}
+    | {transport_error, term()}
+    | ping_timeout.
 request(ClientRef, Request, Options, Fun, Acc) when is_pid(ClientRef) ->
     case Request of
         {execute, _, _, #{cache := {true, _}} = ExecuteOptions} ->
