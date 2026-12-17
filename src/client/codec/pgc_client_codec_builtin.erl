@@ -539,7 +539,7 @@ enum_recv(Data, _Descriptor, Codec) ->
 
 -doc """
 Representation comes from this call's `codecs => #{time => #{representation => Rep}}` option
-(default `{system_time, native}`) -- `{calendar, time}` reads/writes a `calendar:time()` instead.
+(default `{system_time, microsecond}`) -- `{calendar, time}` reads/writes a `calendar:time()` instead.
 Shared by `time` and `timetz` (whose wire time zone offset isn't represented in either term
 shape, and is always encoded as `0`).
 """.
@@ -557,7 +557,7 @@ timetz_recv(<<MicroSeconds:64/signed-integer, Offset:32/signed-integer>>, _Descr
     time_to_term(MicroSeconds + Offset * 1_000_000, time_representation(Codec)).
 
 time_representation(Codec) ->
-    pgc_client_codec:option(time, representation, {system_time, native}, Codec).
+    pgc_client_codec:option(time, representation, {system_time, microsecond}, Codec).
 
 time_from_term(Term, {calendar, time}) ->
     erlang:convert_time_unit(calendar:time_to_seconds(Term), second, microsecond);
@@ -578,7 +578,7 @@ time_to_term(MicroSeconds, {system_time, Unit}) ->
 
 -doc """
 Representation comes from this call's `codecs => #{timestamp => #{representation => Rep}}`
-option (default `{system_time, native}`) -- `{calendar, datetime}` reads/writes a
+option (default `{system_time, microsecond}`) -- `{calendar, datetime}` reads/writes a
 `calendar:datetime()` instead. `infinity`/`'-infinity'` round-trip as themselves either way.
 """.
 timestamp_send(infinity, _Descriptor, _Codec) ->
@@ -599,7 +599,7 @@ timestamptz_send(Value, Descriptor, Codec) -> timestamp_send(Value, Descriptor, 
 timestamptz_recv(Data, Descriptor, Codec) -> timestamp_recv(Data, Descriptor, Codec).
 
 timestamp_representation(Codec) ->
-    pgc_client_codec:option(timestamp, representation, {system_time, native}, Codec).
+    pgc_client_codec:option(timestamp, representation, {system_time, microsecond}, Codec).
 
 timestamp_from_term(Term, {calendar, datetime}) ->
     GregorianSeconds = calendar:datetime_to_gregorian_seconds(Term),

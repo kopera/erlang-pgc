@@ -89,8 +89,8 @@ certificates included. pgc sends the host name as SNI unless the host is an IP a
 | `inet` | IP address tuple for a host, `{Address, PrefixLength}` for a network |
 | `cidr` | `{Address, PrefixLength}` |
 | `date` | `{Year, Month, Day}` |
-| `time` | integer, time since midnight in native time units |
-| `timestamp`, `timestamptz` | integer, system time in native time units, `infinity`, `'-infinity'` |
+| `time` | integer, time since midnight in microseconds |
+| `timestamp`, `timestamptz` | integer, system time in microseconds, `infinity`, `'-infinity'` |
 | `interval` | `#{months => M, days => D, microseconds => U}` |
 | `json`, `jsonb` | decoded with OTP's `json` module |
 | enum types | binary |
