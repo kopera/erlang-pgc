@@ -23,6 +23,7 @@
     execute_caller_death_frees_connection_test/1,
     execute_resolves_types_across_statements_test/1,
     execute_resolves_type_created_mid_session_test/1,
+    execute_extension_type_outside_search_path_test/1,
     execute_cache_reuses_prepared_statement_test/1,
     execute_cache_reprepares_on_text_change_test/1,
     execute_array_round_trip_test/1,
@@ -94,6 +95,7 @@ groups() ->
             execute_caller_death_frees_connection_test,
             execute_resolves_types_across_statements_test,
             execute_resolves_type_created_mid_session_test,
+            execute_extension_type_outside_search_path_test,
             execute_cache_reuses_prepared_statement_test,
             execute_cache_reprepares_on_text_change_test,
             execute_array_round_trip_test,
@@ -275,6 +277,23 @@ execute_resolves_type_created_mid_session_test(Config) ->
 
     {ok, _, []} = pgc_client:execute(Connection, "create type mood as enum ('sad', 'ok', 'happy')", []),
     {ok, _, [#{<<"m">> := <<"happy">>}]} = pgc_client:execute(Connection, "select 'happy'::mood as m", []),
+
+    ok = pgc_client:stop(Connection).
+
+execute_extension_type_outside_search_path_test(Config) ->
+    {ok, Connection} = pgc_client:start_link(connection_options(Config, #{})),
+
+    % An extension installed into a schema that is not on the session's search_path: codec
+    % lookup must still find citextsend/citextrecv. Naming them via regproc text output
+    % would schema-qualify them ("extensions.citextrecv") and miss.
+    {ok, _, []} = pgc_client:execute(Connection, "create schema extensions", []),
+    {ok, _, []} = pgc_client:execute(Connection, "create extension citext schema extensions", []),
+    {ok, _, []} = pgc_client:execute(Connection, "create table t (v extensions.citext)", []),
+
+    {ok, _, []} = pgc_client:execute(Connection, "insert into t values ($1)", [~"Hello"]),
+    {ok, _, [#{<<"v">> := ~"Hello"}]} = pgc_client:execute(Connection, "select v from t", []),
+    {ok, _, [#{<<"v">> := ~"World"}]} =
+        pgc_client:execute(Connection, "select $1::extensions.citext as v", [~"World"]),
 
     ok = pgc_client:stop(Connection).
 

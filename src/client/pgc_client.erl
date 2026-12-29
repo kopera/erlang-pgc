@@ -897,6 +897,11 @@ process_refresh_types_result(RowDescription, RowData, Types) ->
     }, Types).
 
 
+% The send/recv names come from pg_proc.proname rather than casting the regproc to text:
+% regproc output is schema-qualified whenever the function is not on the session's
+% search_path (e.g. an extension installed into a non-search_path schema), and codec
+% lookup is by bare function name. Types without a send/recv function keep the '-'
+% placeholder regproc would have produced.
 refresh_statement_text() ->
      ~"""
         select
@@ -904,8 +909,8 @@ refresh_statement_text() ->
             pg_namespace.nspname::text as namespace,
             pg_type.typname::text as name,
             pg_type.typtype::text as type,
-            pg_type.typsend::text as send,
-            pg_type.typreceive::text as recv,
+            coalesce(send_proc.proname::text, '-') as send,
+            coalesce(recv_proc.proname::text, '-') as recv,
             pg_type.typelem as element_type,
             coalesce(pg_range.rngsubtype, nullif(pg_type.typbasetype, 0), 0) as parent_type,
             array (
@@ -927,6 +932,8 @@ refresh_statement_text() ->
         from pg_catalog.pg_type
         left join pg_catalog.pg_range on pg_range.rngtypid = pg_type.oid or pg_range.rngmultitypid = pg_type.oid
         left join pg_catalog.pg_namespace on pg_namespace.oid = pg_type.typnamespace
+        left join pg_catalog.pg_proc as send_proc on send_proc.oid = pg_type.typsend
+        left join pg_catalog.pg_proc as recv_proc on recv_proc.oid = pg_type.typreceive
     """.
 
 
